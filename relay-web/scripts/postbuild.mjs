@@ -9,10 +9,11 @@
  */
 import { createHash } from "crypto";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "fs";
-import { join, relative } from "path";
+import { join, relative, sep } from "path";
+import { fileURLToPath } from "url";
 import { execSync } from "child_process";
 
-const out = new URL("../out/", import.meta.url).pathname;
+const out = fileURLToPath(new URL("../out/", import.meta.url));
 const files = (dir) => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : [join(dir, f)]));
 const sha256 = (data) => createHash("sha256").update(data).digest("base64");
 
@@ -52,7 +53,8 @@ try {
 }
 const all = files(out)
   .filter((f) => !f.endsWith("build.json"))
-  .map((f) => relative(out, f))
+  // Forward slashes, so a build on Windows hashes the same as one on Linux.
+  .map((f) => relative(out, f).split(sep).join("/"))
   .sort();
 const manifest = all.map((f) => `${createHash("sha256").update(readFileSync(join(out, f))).digest("hex")}  ${f}`).join("\n");
 const hash = createHash("sha256").update(manifest).digest("hex");
