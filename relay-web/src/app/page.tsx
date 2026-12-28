@@ -41,6 +41,7 @@ import { getQuickEmoji } from "@/lib/emoji";
 import { ScrollList } from "@/components/ScrollList";
 import { ChatSearch } from "@/components/ChatSearch";
 import { firstUnreadIndex } from "@/lib/chatView";
+import { keyNoticeId, keyNoticeSeen, markKeyNoticeSeen } from "@/lib/keyNotices";
 import { GroupMembers } from "@/components/GroupMembers";
 import { groupFields, membershipChange, newGroupId } from "@/lib/groups";
 import { Avatar, GroupIcon } from "@/components/Avatar";
@@ -2137,7 +2138,7 @@ function Banner({ tone, onDismiss, children }: { tone: "amber" | "red"; onDismis
   );
 }
 
-/** Key-change and removal notices for a DM, from the signed member directory. */
+/** Key-change and removal notices for a DM, from the signed member directory. A key change can be closed, on this device. */
 function MemberNotice({
   keyHash,
   getMember,
@@ -2149,14 +2150,32 @@ function MemberNotice({
   isRemoved: (keyHash: string) => boolean;
   getDisplayName: (keyHash: string) => string | undefined;
 }) {
+  const [closed, setClosed] = useState<string | null>(null);
   const member = getMember(keyHash);
   let text: string | null = null;
+  let noticeId: string | null = null;
   if (!member && isRemoved(keyHash)) {
     text = "This member left, was removed, or got a new key. You can't message them here any more.";
   } else if (member?.replaces) {
+    noticeId = keyNoticeId(keyHash, member.enrolledAt);
+    if (closed === noticeId || keyNoticeSeen(noticeId)) return null;
     const old = getDisplayName(member.replaces) || member.replaces.slice(0, 8);
     text = `New key since ${new Date(member.enrolledAt).toLocaleDateString()}: the admin re-enrolled this member, replacing ${old}'s old key. Older messages are in that conversation.`;
   }
   if (!text) return null;
-  return <div className="px-3 py-2 text-xs bg-amber-900/30 text-amber-200 border-b border-[var(--border)]">{text}</div>;
+  return (
+    <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs bg-amber-900/30 text-amber-200 border-b border-[var(--border)]">
+      <span className="min-w-0">{text}</span>
+      {noticeId && (
+        <IconButton
+          icon="close"
+          label="Dismiss"
+          onClick={() => {
+            markKeyNoticeSeen(noticeId);
+            setClosed(noticeId);
+          }}
+        />
+      )}
+    </div>
+  );
 }
