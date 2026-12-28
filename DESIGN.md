@@ -191,7 +191,7 @@ Enrollment: the new user's app generates keys and shows a QR/short code containi
 - **Publishing needs no login.** `POST /api/directory` is authorized by the admin signature itself, and the server also refuses a version that isn't newer. The server mirrors the newest directory into its `Member` table, which gates logins, and through them blobs, calls and TURN credentials.
 - **Rollback protection:** each device stores the newest directory version it has accepted (`localStorage`) and refuses anything older.
 - **Enrollment:** the newcomer's app shows a QR plus a copyable code with a key fingerprint, renewed every 3 minutes. The admin pastes the code in Settings → Members, checks the fingerprint against the newcomer's screen, and can mark the newcomer as replacing an existing member's lost key. Phase 3 added camera scanning (Settings → Admin).
-- **Key changes and removals:** a re-enrolled member's conversation shows a notice naming the key they replaced. A removed member's conversation is greyed out, with no composer or Call button.
+- **Key changes and removals:** a re-enrolled member's conversation shows a notice naming the key they replaced, until it's closed with ×. That's remembered per enrollment, on that device only (`localStorage`), so the next key change shows again. A removed member's conversation is greyed out, with no composer or Call button.
 
 ---
 
